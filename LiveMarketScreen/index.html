@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live Market Screen</title>
+<style>
+:root{--bg:#0a0e17;--panel:#0d1320;--line:#1c2535;--txt:#e8edf5;--dim:#7d8aa3;--up:#19e65a;--dn:#ff3b4a;--sym:#2aa8ff;--hd:#ff3b4a}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:"Segoe UI",Arial,sans-serif;overflow:hidden}
+#app{display:grid;height:100vh;grid-template-rows:9% 1fr 11%;gap:4px;padding:4px}
+header{display:grid;grid-template-columns:1fr 1.3fr 1.3fr 1.4fr;align-items:center;background:var(--panel);border:1px solid var(--line);padding:0 14px}
+.onair{color:var(--hd);font-weight:800;letter-spacing:2px;font-size:1.1vw}.onair small{display:block;color:var(--dim);font-size:.6vw;letter-spacing:1px}
+.idx{display:flex;gap:2vw;font-size:1vw}.idx div{text-align:center}.idx small{display:block;color:var(--sym);font-size:.65vw}
+.status{display:flex;gap:1.4vw;justify-content:center}.status div{text-align:center;font-weight:700;font-size:.95vw}
+.status small{display:block;font-size:.6vw;font-weight:700}.open{color:var(--up)}.closed{color:var(--dn)}
+.mt{font-size:.6vw;color:var(--hd);letter-spacing:2px;text-align:center;grid-column:3}
+.clocks{display:flex;gap:1.2vw;justify-content:flex-end}.clocks div{text-align:center;font-size:1.15vw;font-weight:700}
+.clocks small{display:block;font-size:.6vw;color:var(--dim);font-weight:400}
+main{display:grid;grid-template-columns:30% 1fr 27%;gap:4px;min-height:0}
+.col{display:flex;flex-direction:column;gap:4px;min-height:0}
+.panel{background:var(--panel);border:1px solid var(--line);padding:.5vw .7vw;flex:1;min-height:0;overflow:hidden}
+.panel h3{color:var(--hd);font-size:.8vw;letter-spacing:2px;margin-bottom:.3vw}
+table{width:100%;border-collapse:collapse;font-size:1vw}
+th{color:var(--hd);font-size:.75vw;text-align:right;padding:.2vw .3vw}th:first-child{text-align:left}
+td{padding:.28vw .3vw;text-align:right;font-variant-numeric:tabular-nums}td:first-child{text-align:left;color:var(--sym);font-weight:700}
+.u{color:var(--up)}.d{color:var(--dn)}.flash-u{background:rgba(25,230,90,.25)}.flash-d{background:rgba(255,59,74,.25)}
+td{transition:background .8s}
+.center{display:flex;flex-direction:column;gap:4px;min-height:0}
+.video{flex:1.5;background:#000;border:1px solid var(--line);position:relative;min-height:0}
+.video iframe,.video video{width:100%;height:100%;border:0}
+.live{position:absolute;top:6px;left:6px;background:var(--hd);font-size:.7vw;font-weight:700;padding:2px 6px;z-index:2}
+.vph{display:flex;align-items:center;justify-content:center;height:100%;color:var(--dim);font-size:1vw;text-align:center;padding:2vw}
+.row{display:flex;gap:4px;flex:1;min-height:0}
+.src{position:absolute;right:10px;top:6px;font-size:.6vw;color:var(--dim);z-index:3}
+footer{background:var(--panel);border:1px solid var(--line);display:grid;grid-template-columns:9% 1fr;overflow:hidden}
+.lbl{display:flex;flex-direction:column;justify-content:space-around;padding:.3vw .6vw;font-size:.7vw;font-weight:700;color:var(--dim);letter-spacing:1px}
+.lbl .b{background:var(--hd);color:#fff;padding:2px 4px}
+.tk{overflow:hidden;display:flex;flex-direction:column;justify-content:space-around;white-space:nowrap}
+.tk div{display:inline-block;padding-left:100%;animation:scroll linear infinite;font-size:1.3vw;font-weight:600}
+.tk .t1{animation-duration:70s}.tk .t2{animation-duration:110s;color:#cfd8e8}
+@keyframes scroll{to{transform:translateX(-100%)}}
+.tk b{margin:0 .3vw}.tk i{color:var(--dim);margin:0 1vw;font-style:normal}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="onair">ON AIR<small>LIVE MARKET <span id="srcTag"></span></small></div>
+  <div class="idx" id="topIdx"></div>
+  <div><div class="mt">MARKET STATUS</div><div class="status" id="status"></div></div>
+  <div class="clocks" id="clocks"></div>
+</header>
+<main>
+  <div class="col">
+    <div class="panel" style="flex:1.5"><h3>US STOCKS</h3><table id="t-stocks"></table></div>
+    <div class="panel" style="flex:1.2"><h3>INDICES</h3><table id="t-indices"></table></div>
+  </div>
+  <div class="center">
+    <div class="video"><span class="live">LIVE</span><div id="videoBox"></div></div>
+    <div class="row">
+      <div class="panel" style="flex:1.6"><h3>FOREX RATES</h3><table id="t-forex"></table></div>
+      <div class="panel"><h3>TOP GAINERS</h3><table id="t-gain"></table></div>
+      <div class="panel"><h3>TOP LOSERS</h3><table id="t-lose"></table></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="panel"><h3>DIGITAL ASSETS</h3><table id="t-crypto"></table></div>
+    <div class="panel" style="flex:1.5"><h3>COMMODITIES</h3><table id="t-comm"></table></div>
+  </div>
+</main>
+<footer>
+  <div class="lbl"><span>EQUITIES &amp; INDICES</span><span class="b">BREAKING HEADLINES</span><span>GLOBAL WIRE</span></div>
+  <div class="tk"><div class="t1" id="tick1"></div><div class="t2" id="tick2"></div></div>
+</footer>
+</div>
+
+<script>
+/* ================= CONFIG ================= */
+const CONFIG = {
+  // Primary source: Eka demo API. Replace ekaUrl with the exact endpoint from the API document.
+  eka: { url: "https://demo.ekaatechnologies.com/", user: "", pass: "" },
+  // Live video panel: use an embeddable URL (YouTube live embed, HLS-converted mp4, etc.). Leave "" for placeholder.
+  videoUrl: "",
+  refreshMs: 15000,   // real API polling
+  tickMs: 1000        // on-screen price motion between polls
+};
+
+/* ================= DATA ================= */
+const D = {
+  stocks:[["NVDA",221.97],["AAPL",343.99],["TSLA",386.47],["MSFT",532.95],["AMZN",262.37],["META",697.52],["GOOGL",334.76],["JPM",335.19]],
+  indices:[["NAS100",26702.86],["UK100",10717.17],["JPN225",62907.84],["DAX30",25429.40]],
+  forex:[["EUR/USD",1.12020],["GBP/USD",1.33710],["USD/JPY",157.03],["AUD/USD",0.70],["USD/CAD",1.40]],
+  crypto:[["BTC",81775.22],["ETH",2401.03]],
+  comm:[["GOLD",4079.40],["SILVER",55.87],["OIL",99.19],["NAT GAS",2.75],["COPPER",6.42]]
+};
+const state={};
+for(const g in D){state[g]=D[g].map(([s,p])=>({sym:s,bid:p,ask:p,chg:(Math.random()-.5)*3,base:p}))}
+const dec={stocks:2,indices:2,forex:5,crypto:2,comm:2};
+let source="SIM";
+
+function fmt(g,v){let d=dec[g];if(g==="forex"&&v>20)d=2;if(g==="comm"&&v<10)d=v===state.comm[3]?.bid?5:2;return v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d})}
+
+/* ================= RENDER ================= */
+const prev={};
+function table(id,g,cols=true){
+  const el=document.getElementById(id);
+  if(!el.dataset.init){el.innerHTML=(cols?"<tr><th>SYM</th><th>BID</th><th>ASK</th><th>CHG%</th></tr>":"")+state[g].map((r,i)=>`<tr data-i="${i}"><td>${r.sym}</td><td></td><td></td><td></td></tr>`).join("");el.dataset.init=1}
+  state[g].forEach((r,i)=>{
+    const tds=el.querySelector(`tr[data-i="${i}"]`).children;
+    const k=g+i,old=prev[k];
+    tds[1].textContent=fmt(g,r.bid);tds[2].textContent=fmt(g,r.ask);
+    tds[3].textContent=(r.chg>=0?"+":"")+r.chg.toFixed(2)+"%";tds[3].className=r.chg>=0?"u":"d";
+    if(old!==undefined&&old!==r.bid){const c=r.bid>old?"flash-u":"flash-d";tds[1].classList.add(c);tds[2].classList.add(c);setTimeout(()=>{tds[1].classList.remove(c);tds[2].classList.remove(c)},700)}
+    prev[k]=r.bid;
+  });
+}
+function movers(){
+  const all=[...state.stocks,...state.crypto].sort((a,b)=>b.chg-a.chg);
+  const mk=(id,arr)=>document.getElementById(id).innerHTML=arr.map(r=>`<tr><td>${r.sym}</td><td class="${r.chg>=0?"u":"d"}">${r.chg>=0?"+":""}${r.chg.toFixed(2)}%</td></tr>`).join("");
+  mk("t-gain",all.slice(0,4));mk("t-lose",all.slice(-4).reverse());
+}
+function topIdx(){
+  const f=(n,v,c)=>`<div><small>${n}</small>${v.toLocaleString("en-US",{maximumFractionDigits:2})}<br><span class="${c>=0?"u":"d"}" style="font-size:.75vw">${c>=0?"+":""}${c.toFixed(2)}%</span></div>`;
+  const n=state.indices[0],e=state.forex[0];
+  document.getElementById("topIdx").innerHTML=f("SPX",n.bid*0.2906,n.chg*.55)+f("NAS100",n.bid,n.chg)+f("EUR/USD",e.bid,e.chg);
+}
+function renderAll(){
+  table("t-stocks","stocks");table("t-indices","indices");table("t-forex","forex");
+  table("t-crypto","crypto");table("t-comm","comm");movers();topIdx();ticker();
+  document.getElementById("srcTag").textContent="· "+source;
+}
+function ticker(){
+  const all=[...state.stocks,...state.crypto];
+  document.getElementById("tick1").innerHTML=all.map(r=>`<b>${r.sym}</b>${fmt("stocks",r.bid)} <span class="${r.chg>=0?"u":"d"}">${r.chg>=0?"+":""}${r.chg.toFixed(2)}%</span><i>•</i>`).join("");
+}
+document.getElementById("tick2").innerHTML=["Markets: stocks slide as AI trade falters and oil rallies","MarketWatch: Meta falls in early trading amid broader sector selloff","Reuters: Japanese investors sell foreign bonds for fifth straight week","Strategist says the stock market's tailspin might have run its course"].map(h=>`<b>${h}</b><i>•</i>`).join("");
+
+/* ================= CLOCKS & STATUS ================= */
+const ZONES=[["USA","New York","America/New_York"],["UK","London","Europe/London"],["UAE","Dubai","Asia/Dubai"],["INDIA","Mumbai","Asia/Kolkata"],["JAPAN","Tokyo","Asia/Tokyo"]];
+const MK=[["NYSE","America/New_York",9.5,16],["NASDAQ","America/New_York",9.5,16],["LSE","Europe/London",8,16.5],["DUBAI","Asia/Dubai",10,15],["TOKYO","Asia/Tokyo",9,15]];
+function parts(tz){const p=new Intl.DateTimeFormat("en-GB",{timeZone:tz,hour:"2-digit",minute:"2-digit",hour12:false,weekday:"short"}).formatToParts(new Date());const o={};p.forEach(x=>o[x.type]=x.value);return o}
+function clocks(){
+  document.getElementById("clocks").innerHTML=ZONES.map(([c,city,tz])=>{const p=parts(tz);return `<div><small>${c} · ${city}</small>${p.hour}:${p.minute}</div>`}).join("");
+  document.getElementById("status").innerHTML=MK.map(([n,tz,o,c])=>{const p=parts(tz),h=+p.hour+ +p.minute/60,wk=!["Sat","Sun"].includes(p.weekday);const open=wk&&h>=o&&h<c;return `<div>${n}<small class="${open?"open":"closed"}">${open?"OPEN":"CLOSED"}</small></div>`}).join("");
+}
+setInterval(clocks,1000);clocks();
+
+/* ================= LIVE DATA ================= */
+function apply(g,sym,bid,ask,chg){const r=state[g].find(x=>x.sym===sym);if(!r)return;r.bid=bid;r.ask=ask??bid;if(chg!=null)r.chg=chg;r.base=bid}
+
+// 1) Eka demo API (adapter: tolerant JSON parser — adjust field names once the endpoint doc is confirmed)
+async function fromEka(){
+  const res=await fetch(CONFIG.eka.url,{headers:{Authorization:"Basic "+btoa(CONFIG.eka.user+":"+CONFIG.eka.pass),Accept:"application/json"}});
+  if(!res.ok)throw new Error("Eka "+res.status);
+  const j=await res.json();const list=Array.isArray(j)?j:(j.data||j.quotes||[]);
+  if(!list.length)throw new Error("Eka empty");
+  let n=0;
+  list.forEach(q=>{const sym=(q.symbol||q.sym||q.Symbol||"").toUpperCase();const bid=+(q.bid??q.Bid??q.price);const ask=+(q.ask??q.Ask??bid);const chg=q.changePercent??q.chg??q.change_pct;
+    for(const g in state)if(state[g].some(x=>x.sym.replace("/","")===sym.replace("/",""))){apply(g,state[g].find(x=>x.sym.replace("/","")===sym.replace("/","")).sym,bid,ask,chg!=null?+chg:null);n++}});
+  if(!n)throw new Error("Eka no matching symbols");
+  return "EKA API";
+}
+// 2) Free fallbacks (CORS-friendly): CoinGecko for crypto, Frankfurter for forex
+async function fromFree(){
+  let ok=[];
+  try{const r=await(await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true")).json();
+    apply("crypto","BTC",r.bitcoin.usd,r.bitcoin.usd,r.bitcoin.usd_24h_change);apply("crypto","ETH",r.ethereum.usd,r.ethereum.usd,r.ethereum.usd_24h_change);ok.push("CRYPTO")}catch(e){}
+  try{const r=await(await fetch("https://api.frankfurter.app/latest?from=USD&to=EUR,GBP,JPY,AUD,CAD")).json();
+    apply("forex","EUR/USD",1/r.rates.EUR);apply("forex","GBP/USD",1/r.rates.GBP);apply("forex","USD/JPY",r.rates.JPY);apply("forex","AUD/USD",1/r.rates.AUD);apply("forex","USD/CAD",r.rates.CAD);ok.push("FX")}catch(e){}
+  if(!ok.length)throw new Error("free failed");
+  return "FREE API ("+ok.join("+")+") + SIM";
+}
+async function poll(){
+  try{source=await fromEka()}catch(e1){
+    try{source=await fromFree()}catch(e2){source="SIM"}
+  }
+}
+// 3) Smooth motion between polls (and the only source for stocks/indices/commodities if no live feed is reachable)
+function tick(){
+  for(const g in state)state[g].forEach(r=>{
+    const v=(Math.random()-.5)*0.0008;
+    r.bid=r.bid*(1+v);r.ask=r.bid*(1+(g==="forex"?0.00002:0));
+    r.chg+=v*100;
+  });
+  renderAll();
+}
+
+/* ================= VIDEO ================= */
+(function(){
+  const b=document.getElementById("videoBox");
+  if(CONFIG.videoUrl)b.innerHTML=`<iframe src="${CONFIG.videoUrl}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+  else b.innerHTML=`<div class="vph">Set CONFIG.videoUrl to an embeddable live stream<br>(e.g. YouTube live embed URL)</div>`;
+})();
+
+renderAll();poll().then(renderAll);
+setInterval(()=>poll(),CONFIG.refreshMs);
+setInterval(tick,CONFIG.tickMs);
+document.addEventListener("dblclick",()=>document.documentElement.requestFullscreen?.());
+</script>
+</body>
+</html>
